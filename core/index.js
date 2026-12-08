@@ -9,6 +9,7 @@
 //   host.fullscreen    optional () : adds a ⛶ button
 import { el } from './lib/util.js';
 import photo from './tools/photo.js';
+import idphoto from './tools/idphoto.js';
 import merge from './tools/merge.js';
 import split from './tools/split.js';
 import fill from './tools/fill.js';
@@ -16,7 +17,7 @@ import compress from './tools/compress.js';
 import clean from './tools/clean.js';
 import audio from './tools/audio.js';
 
-export const TOOLS = [photo, merge, split, fill, compress, clean, audio];   // add a new tool: write tools/x.js + add it here
+export const TOOLS = [photo, idphoto, merge, split, fill, compress, clean, audio];   // add a new tool: write tools/x.js + add it here
 const GROUPS = { photo: '🖼 Фото', pdf: '📄 PDF', media: '🎧 Звук' };
 
 async function defaultSave(files) {

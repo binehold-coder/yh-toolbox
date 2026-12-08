@@ -59,3 +59,9 @@
 }
 
 .yh [hidden] { display: none !important; }
+.yh .idp-wrap { display: flex; justify-content: center; margin: 10px 0; }
+.yh .idp-frame { position: relative; overflow: hidden; touch-action: none; border-radius: 6px; box-shadow: 0 0 0 1px var(--y-sep, #ccc); cursor: grab; }
+.yh .idp-frame canvas { display: block; }
+.yh .idp-guide { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 3 / 4; border: 2px dashed rgba(47,111,237,.9); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+.yh .idp-prev { width: 100%; height: auto; border: 1px solid var(--y-sep, #ccc); background: #fff; border-radius: 6px; margin: 8px 0; }
+.yh input[type=range] { width: 100%; }
