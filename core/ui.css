@@ -1,0 +1,61 @@
+@font-face { font-family: DV; src: url(vendor/DejaVuSans.ttf); }
+.yh { --y-bg: var(--bg, #fff); --y-card: var(--card, #fff); --y-soft: var(--soft, #f0f0f3); --y-text: var(--text, #111); --y-hint: var(--hint, #777); --y-accent: var(--accent, #2f6fed); --y-accent-text: var(--accent-text, #fff); --y-sep: var(--sep, #ddd);
+  color: var(--y-text); font: 16px/1.4 -apple-system, system-ui, sans-serif; display: block; max-width: 1100px; margin: 0 auto; }
+.yh * { box-sizing: border-box; }
+.yh button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.yh h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: var(--y-hint); text-transform: uppercase; letter-spacing: .04em; }
+.yh h4 { margin: 14px 8px 4px; font-size: 12px; color: var(--y-hint); text-transform: uppercase; letter-spacing: .04em; }
+.yh .hint { color: var(--y-hint); font-size: 13px; margin: 6px 0; }
+.yh .yh-side { display: none; }
+.yh .yh-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.yh .yh-tabs { flex: 1; display: flex; background: var(--y-soft); border-radius: 12px; padding: 3px; }
+.yh .yh-tabs button { flex: 1; padding: 9px 4px; border-radius: 10px; color: var(--y-hint); font-weight: 600; }
+.yh .yh-tabs button.on { background: var(--y-card); color: var(--y-text); }
+.yh .yh-fs { padding: 9px 13px; border-radius: 10px; background: var(--y-soft); font-size: 18px; }
+.yh .seg { display: flex; flex-wrap: wrap; gap: 2px; background: var(--y-soft); border-radius: 12px; padding: 3px; margin: 8px 0; }
+.yh .seg button { flex: 1 1 auto; padding: 9px 8px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+.yh .seg button.on { background: var(--y-card); font-weight: 700; }
+.yh .btn { display: block; width: 100%; padding: 13px; margin: 8px 0; border-radius: 12px; background: var(--y-accent); color: var(--y-accent-text); font-size: 16px; font-weight: 700; text-align: center; }
+.yh .btn.sec { background: var(--y-soft); color: var(--y-text); }
+.yh .btn:disabled { opacity: .45; cursor: default; }
+.yh .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.yh .row > * { flex: 1; min-width: 0; }
+.yh .row .btn { margin: 0; }
+.yh select, .yh input[type=text], .yh input[type=number] { width: 100%; padding: 11px; border-radius: 10px; border: 0; background: var(--y-soft); color: var(--y-text); font: inherit; }
+.yh .list { background: var(--y-soft); border-radius: 12px; overflow: hidden; margin: 8px 0; }
+.yh .item { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--y-card); }
+.yh .item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yh .item button { font-size: 18px; padding: 4px 9px; }
+.yh .bar { height: 8px; background: var(--y-soft); border-radius: 4px; overflow: hidden; margin: 10px 0; }
+.yh .bar i { display: block; height: 100%; width: 0; background: var(--y-accent); transition: width .3s; }
+.yh .nav2 { display: flex; gap: 8px; align-items: center; }
+.yh .nav2 button { flex: 0 0 52px; margin: 0; padding: 10px; }
+.yh .nav2 span { flex: 1; text-align: center; }
+.yh .pgwrap { position: relative; margin: 8px auto; background: #fff; box-shadow: 0 0 0 1px var(--y-sep); touch-action: manipulation; }
+.yh .pgwrap.rect-mode { touch-action: none; cursor: crosshair; }
+.yh .pgwrap canvas { display: block; width: 100%; }
+.yh .ovl { position: absolute; inset: 0; }
+.yh .ti { font-family: DV, sans-serif; position: absolute; white-space: pre; color: #0030a0; line-height: 1; border: 1px dashed #0030a080; cursor: pointer; }
+.yh .si { position: absolute; border: 1px dashed #0030a080; cursor: pointer; }
+.yh .rd { position: absolute; background: #000; opacity: .85; }
+.yh .w { position: absolute; margin: 0; padding: 0 2px; border: 1px solid #3b82f6; background: #3b82f622; font: inherit; color: #0030a0; min-width: 0; border-radius: 0; }
+.yh .w[type=checkbox], .yh .w[type=radio] { appearance: auto; width: auto; }
+.sp-modal { position: fixed; inset: 0; z-index: 9999; background: #0009; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.sp-box { background: var(--card, #fff); color: var(--text, #111); border-radius: 16px; padding: 14px; width: min(640px, 100%); }
+.sp-cv { width: 100%; background: #fff; border-radius: 10px; touch-action: none; border: 1px solid #ccc; }
+.sp-box .row { display: flex; gap: 8px; margin-top: 10px; } .sp-box .btn { flex: 1; padding: 12px; border-radius: 12px; background: var(--accent, #2f6fed); color: var(--accent-text, #fff); font-weight: 700; border: 0; }
+.sp-box .btn.sec { background: var(--soft, #eee); color: var(--text, #111); }
+
+/* wide screens (Mac window): a sidebar with every tool instead of tabs */
+@media (min-width: 900px) {
+  .yh { display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .yh .yh-side { display: block; position: sticky; top: 12px; }
+  .yh .yh-side button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; }
+  .yh .yh-side button:hover { background: var(--y-soft); }
+  .yh .yh-side button.on { background: var(--y-soft); font-weight: 700; }
+  .yh .yh-top { display: none; }
+  .yh .yh-content { max-width: 760px; }
+  .yh .btn { max-width: 420px; }
+}
+
+.yh [hidden] { display: none !important; }

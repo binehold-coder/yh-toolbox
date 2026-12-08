@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="margin:0;padding:12px;background:#fff"><div id="root"></div>
+<script type="module">
+import { mount } from '/core/index.js';
+window.__saved = [];
+mount(document.getElementById('root'), { name: 'test', alert: (m) => { window.__alert = m; },
+  saveFiles: async (files) => { window.__saved = files; } });
+</script>
