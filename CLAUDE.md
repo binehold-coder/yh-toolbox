@@ -20,9 +20,9 @@
 ## Раскладка
 - `core/index.js` — список инструментов `TOOLS`, группы, `mount(root, host)`. Контракт `host` описан в шапке файла.
 - `core/tools/*.js` — инструменты: photo, idphoto, merge, split, fill (анкета + подпись + дата), compress, clean (закраска + метаданные), audio (M4B→MP3).
-- `core/lib/` — util, libs (pdf-lib, pdf.js, fontkit), signpad, editor.
+- `core/lib/` — util, libs (pdf-lib, pdf.js, fontkit), signpad, editor, bgremove (убрать фон, модель в `core/vendor/bgremove/`, ~100 МБ).
 - `core/vendor/` — сторонние библиотеки и шрифт DejaVuSans.
-- `tests/web/run.py` — Playwright-тест всех инструментов в браузере. Запуск: `python3 -m http.server 8200` из корня, затем `python3 tests/web/run.py`. Результаты в `/tmp/yh-out`.
+- `tests/web/run.py` — Playwright-тест всех инструментов в браузере. Веб-сервер не нужен: файлы отдаёт сам Playwright. Нужны `pip install playwright` + `python -m playwright install chromium` и poppler (`brew install poppler`). Запуск из корня: `python3 tests/web/run.py`. Результаты в `/tmp/yh-out`. Шаг «убрать фон» ~10–20 с.
 
 ## Добавить инструмент
 Написать `core/tools/x.js` (`export default {id, group, icon, title, mount(root, ctx)}`) и добавить в `TOOLS` в `core/index.js`. Если нужен Мак — `needs: 'native'`.

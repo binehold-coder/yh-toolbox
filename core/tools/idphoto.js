@@ -1,4 +1,5 @@
 import { el, stem } from '../lib/util.js';
+import { cutout, onColor, MODEL_MB } from '../lib/bgremove.js';
 
 // Sizes in mm. 35x45 is the one used for FR and UA passports/ID/licence (see docs/ID_PHOTO.md); head = chin-to-crown range from the FR norm.
 const DOCS = {
@@ -7,6 +8,8 @@ const DOCS = {
   custom: { label: 'Свой размер…', w: 35, h: 45, head: [32, 36] },
 };
 const SHEETS = { '100x150': ['10×15 см (киоск, 70 ц.)', 100, 150], '130x180': ['13×18 см', 130, 180], '210x297': ['A4', 210, 297] };
+// Background colours after removal. FR: light, plain, not white (service-public F10619). Other values: check the document's rules.
+export const BG = { '#e8e8e8': 'Светло-серый', '#ede3d1': 'Бежевый', '#dbe7f3': 'Голубой', '#ffffff': 'Белый (для Франции нельзя)', custom: 'Свой цвет…', none: 'Исходный фон' };
 const DPI = 300, mm2px = (mm) => Math.round((mm / 25.4) * DPI);
 
 /** Best grid for a w×h photo on a W×H sheet; tries upright and turned 90°. */
@@ -32,6 +35,10 @@ export default {
     const copies = el('input', { type: 'number', min: 1, max: 40, value: 4 });
     const add = el('button', { class: 'btn', hidden: true }, 'Добавить в лист'), list = el('div', { class: 'list', hidden: true });
     const prev = el('canvas', { class: 'idp-prev' }), info = el('p', { class: 'hint' }), save = el('button', { class: 'btn', hidden: true }, 'Сохранить лист (JPEG)');
+    const bgBtn = el('button', { class: 'btn sec', hidden: true }, 'Убрать фон'), bgInfo = el('p', { class: 'hint', hidden: true });
+    const bgSel = el('select', { class: 'idp-bg' }, Object.entries(BG).map(([k, v]) => el('option', { value: k }, v)));
+    const bgPick = el('input', { type: 'color', value: '#e8e8e8', hidden: true }), bgRow = el('div', { class: 'row', hidden: true }, bgSel, bgPick);
+    let orig = null, cut = null, bgBusy = false;
     let bmp = null, name = 'photo', srcPath = null, s = 1, ox = 0, oy = 0, minS = 1, items = [];
     const spec = () => { const d = DOCS[doc.value]; return doc.value === 'custom' ? { ...d, w: +cw.value || 35, h: +chh.value || 45 } : d; };
     const FW = () => Math.min(300, (root.clientWidth || 320) - 24);
@@ -61,8 +68,26 @@ export default {
       try {
         try { bmp = await createImageBitmap(file); }
         catch (e) { if (ctx.host.native && /\.hei[cf]$/i.test(file.name)) bmp = await ctx.host.native.heicToBitmap(file); else throw e; }
+        orig = bmp; cut = null; bgRow.hidden = bgInfo.hidden = true; bgBtn.hidden = false; bgBtn.disabled = false;
         name = file.name; srcPath = ctx.pathOf(file); frame.hidden = zoom.hidden = add.hidden = false; fit();
       } catch (e) { ctx.fail('Не открылось фото: ' + (e.message || e)); }
+    };
+    // Mask is computed once on the full original photo; changing the colour only re-composites. Size stays the same, so the crop is kept.
+    async function applyBg() {
+      if (!cut) return; const v = bgSel.value; bgPick.hidden = v !== 'custom';
+      bmp = v === 'none' ? orig : await onColor(cut, v === 'custom' ? bgPick.value : v); draw();
+    }
+    bgSel.onchange = bgPick.oninput = () => applyBg();
+    bgBtn.onclick = async () => {
+      if (!orig || bgBusy) return; bgBusy = true; bgBtn.disabled = true; bgInfo.hidden = false; bgInfo.textContent = 'Запускаю…';
+      const src = orig;
+      try {
+        const c = await cutout(src, (t) => { bgInfo.textContent = t; });
+        if (orig !== src) return;   // another photo was opened meanwhile
+        cut = c; bgSel.value = '#e8e8e8'; bgRow.hidden = false; bgBtn.hidden = true; await applyBg();
+        bgInfo.textContent = 'Фон заменён. Проверь края волос и плеч; если плохо — выбери «Исходный фон».';
+      } catch (e) { bgBtn.disabled = false; bgInfo.textContent = ''; ctx.fail('Не получилось убрать фон: ' + (e.message || e)); }
+      finally { bgBusy = false; }
     };
     function crop() {   // render the frame at 300 dpi into a canvas of exactly w×h mm
       const { w, h } = spec(), fw = FW(), c = document.createElement('canvas'); c.width = mm2px(w); c.height = mm2px(h); const k = c.width / fw, g = c.getContext('2d');
@@ -96,9 +121,9 @@ export default {
     };
 
     root.append(el('h3', {}, 'Фото на документы'),
-      el('p', { class: 'hint' }, 'Селфи или фото на светлом фоне → кадрируешь → лист для печати в фотоавтомате. Всё на твоём устройстве.'),
+      el('p', { class: 'hint' }, `Селфи → кадрируешь → при желании «Убрать фон» (первый раз скачается модель ~${MODEL_MB} МБ) → лист для печати в фотоавтомате. Фото не уходит с устройства.`),
       doc, el('div', { class: 'row' }, cw, chh), el('button', { class: 'btn sec', onclick: () => input.click() }, 'Выбрать фото'), input,
-      el('div', { class: 'idp-wrap' }, frame), zoom,
+      el('div', { class: 'idp-wrap' }, frame), zoom, bgBtn, bgRow, bgInfo,
       el('div', { class: 'row' }, el('span', { class: 'hint' }, 'Копий:'), copies), add,
       el('hr'), sheet, margin, list, prev, info, save,
       el('p', { class: 'hint' }, 'Макушка по верхней границе овала, подбородок по нижней. Фон светлый однотонный, не белый, без теней. В автомате отключи «по размеру/авто-обрезку»: печать 100%, иначе размер сдвинется. Режь по серым рамкам.'));
