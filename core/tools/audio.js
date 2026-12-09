@@ -12,7 +12,12 @@ export default {
     const info = el('p', { class: 'hint' }), barW = el('div', { class: 'bar', hidden: true }), bar = el('i'); barW.append(bar);
     const go = el('button', { class: 'btn', disabled: true }, 'Конвертировать'), dl = el('button', { class: 'btn', hidden: true });
     const progress = (p) => { barW.hidden = false; bar.style.width = p + '%'; };
-    input.onchange = () => { file = input.files[0] || null; info.textContent = file ? `${file.name} · ${fmtMB(file.size)}` : ''; go.disabled = !file; dl.hidden = true; input.value = ''; };
+    // No engine: Mac app without ffmpeg, or a plain browser without the family server.
+    let blocked = !native && !server;
+    const NO_ENGINE = native ? 'На этом Маке нет ffmpeg. Поставь его в Терминале: brew install ffmpeg, потом перезапусти приложение. Или конвертируй во вкладке «Конвертер» в Telegram.' : 'Здесь нет движка для конвертации: открой этот инструмент в Telegram-вкладке или в приложении для Мака.';
+    const block = () => { blocked = true; go.disabled = true; info.textContent = NO_ENGINE; };
+    if (native) native.has('ffmpeg').then((ok) => { if (!ok) block(); });
+    input.onchange = () => { file = input.files[0] || null; input.value = ''; if (blocked) return block(); info.textContent = file ? `${file.name} · ${fmtMB(file.size)}` : ''; go.disabled = !file; dl.hidden = true; };
 
     async function viaNative() {
       const src = ctx.pathOf(file); if (!src) throw new Error('Не вижу путь к файлу. Выбери файл кнопкой или перетащи из Finder.');
@@ -56,5 +61,6 @@ export default {
     root.append(el('h3', {}, 'M4B → MP3'),
       el('p', { class: 'hint' }, native ? 'Конвертация идёт на этом компьютере, файл никуда не уходит. Для аудиокниг лучше 64 кбит/с моно: голос чистый, файл втрое меньше.' : 'Файл уходит на твой сервер, конвертируется там и удаляется через 2 часа. Для аудиокниг лучше 64 кбит/с моно.'),
       el('div', { class: 'row' }, kbps, mono), splitLbl, el('button', { class: 'btn sec', onclick: () => input.click() }, 'Выбрать M4B / M4A / AAC'), input, info, barW, go, dl);
+    if (blocked) block();
   },
 };
