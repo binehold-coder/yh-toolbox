@@ -26,6 +26,8 @@
 .yh .item { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--y-card); }
 .yh .item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yh .item button { font-size: 18px; padding: 4px 9px; }
+.yh .chap { max-height: 240px; overflow: auto; }
+.yh .chap .item small { margin: 0; }
 .yh .bar { height: 8px; background: var(--y-soft); border-radius: 4px; overflow: hidden; margin: 10px 0; }
 .yh .bar i { display: block; height: 100%; width: 0; background: var(--y-accent); transition: width .3s; }
 .yh .nav2 { display: flex; gap: 8px; align-items: center; }
@@ -62,6 +64,9 @@
 .yh .idp-wrap { display: flex; justify-content: center; margin: 10px 0; }
 .yh .idp-frame { position: relative; overflow: hidden; touch-action: none; border-radius: 6px; box-shadow: 0 0 0 1px var(--y-sep, #ccc); cursor: grab; }
 .yh .idp-frame canvas { display: block; }
+.yh .idp-thirds { position: absolute; inset: 0; pointer-events: none; --l: rgba(255,255,255,.28);
+  background: linear-gradient(var(--l), var(--l)) 33.333% 0 / 1px 100% no-repeat, linear-gradient(var(--l), var(--l)) 66.667% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--l), var(--l)) 0 33.333% / 100% 1px no-repeat, linear-gradient(var(--l), var(--l)) 0 66.667% / 100% 1px no-repeat; }
 .yh .idp-guide { position: absolute; left: 50%; transform: translateX(-50%); aspect-ratio: 3 / 4; border: 2px dashed rgba(47,111,237,.9); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
 .yh .idp-prev { width: 100%; height: auto; border: 1px solid var(--y-sep, #ccc); background: #fff; border-radius: 6px; margin: 8px 0; }
 .yh .idp-bg + input[type=color] { flex: 0 0 52px; height: 42px; padding: 2px; border: 0; border-radius: 10px; background: var(--y-soft); }

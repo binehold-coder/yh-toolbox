@@ -18,6 +18,8 @@ try {
   pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   await pg.waitForSelector('.yh-side button');
   ok((await pg.locator('.yh-side button').count()) >= 7, 'window opens, tools listed in the sidebar');
+  const shot = async (name) => { if (process.env.YH_SHOTS) await pg.screenshot({ path: path.join(process.env.YH_SHOTS, name + '.png') }); };
+  ok(await pg.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(30, 30, 30)'), 'dark theme (variant A background #1E1E1E)');
 
   // fake portrait (same drawing as tests/web/run.py), saved as JPEG and as HEIC via sips
   const b64 = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d');
@@ -43,10 +45,15 @@ try {
   await pg.waitForSelector('section:not([hidden]) select.idp-bg', { state: 'visible', timeout: 180000 });
   const px = await pg.evaluate(() => { const v = document.querySelector('section:not([hidden]) .idp-frame canvas'); return [...v.getContext('2d').getImageData(4, 4, 1, 1).data].slice(0, 3); });
   ok(px.every((v) => Math.abs(v - 232) <= 6), `background removed, corner is light grey ${px}`);
+  ok(await pg.locator('section:not([hidden]) .idp-cols .idp-view .idp-frame').count() === 1, 'ID photo: two columns, crop frame on the right');
+  await pg.selectOption('section:not([hidden]) select.idp-bg', '#ffffff');
+  ok((await pg.locator('section:not([hidden]) .idp-form p.hint').allInnerTexts()).join(' ').includes('белый фон не принимают'), 'white background shows the France warning');
+  await pg.selectOption('section:not([hidden]) select.idp-bg', '#e8e8e8');
 
   await pg.click('section:not([hidden]) .btn:has-text("Добавить в лист")');
   await pg.click('section:not([hidden]) .btn:has-text("Сохранить лист")');
   await pg.waitForFunction(() => window.__lastSave && window.__lastSave.length, null, { timeout: 20000 });
+  await pg.evaluate(() => window.scrollTo(0, 0)); await shot('idphoto');
   const saved = await pg.evaluate(() => window.__lastSave[0]);
   const size = fs.existsSync(saved) ? fs.statSync(saved).size : -1;
   ok(size > 50000, `sheet saved to disk: ${path.basename(saved)}, ${Math.round(size / 1024)} KB`);
@@ -67,6 +74,8 @@ try {
       await pg.waitForSelector('section:not([hidden]) .btn:has-text("Показать в Finder")', { timeout: 60000 });
     };
     await convert();
+    ok(await pg.locator('section:not([hidden]) .chap .item').count() === 2, 'M4B: chapter list shown before converting');
+    await pg.waitForTimeout(500); await shot('audio');
     ok(fs.existsSync(path.join(tmp, 'book.mp3')) && fs.statSync(path.join(tmp, 'book.mp3')).size > 10000, 'M4B → one MP3 next to the original');
     await pg.check('section:not([hidden]) label input[type=checkbox]');
     await convert();

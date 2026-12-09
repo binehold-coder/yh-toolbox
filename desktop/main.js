@@ -1,6 +1,6 @@
 // YH Toolbox for macOS. Serves core/ + web/ over app://yh/ and gives the page a few Mac abilities
 // (file paths, save dialog, Finder, HEIC via sips). Nothing is sent anywhere: no network code here.
-const { app, BrowserWindow, protocol, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, dialog, shell, nativeTheme } = require('electron');
 const path = require('path'), fs = require('fs'), os = require('os');
 const { execFile } = require('child_process');
 
@@ -39,6 +39,14 @@ function freeName(p) {   // "book.mp3" -> "book (2).mp3" if taken
 }
 const safe = (t) => String(t).replace(/[\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 
+async function m4bInfo({ path: src }) {   // duration + chapter list, for the list shown before converting
+  const ffprobe = findBin('ffprobe'); if (!ffprobe) throw new Error('Нет ffprobe');
+  if (typeof src !== 'string' || !fs.existsSync(src)) throw new Error('Не вижу файл на диске');
+  const info = JSON.parse(await spawnCollect(ffprobe, ['-v', 'error', '-print_format', 'json', '-show_format', '-show_chapters', src]));
+  return { duration: +info.format?.duration || 0,
+    chapters: (info.chapters || []).filter((c) => +c.end_time > +c.start_time).map((c) => ({ title: c.tags?.title || '', start: +c.start_time, end: +c.end_time })) };
+}
+
 async function m4bToMp3({ path: src, kbps, mono, split }, emit) {
   const ffmpeg = findBin('ffmpeg'), ffprobe = findBin('ffprobe');
   if (!ffmpeg || !ffprobe) throw new Error('Нет ffmpeg. В Терминале: brew install ffmpeg, потом перезапусти приложение.');
@@ -70,7 +78,8 @@ async function m4bToMp3({ path: src, kbps, mono, split }, emit) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1180, height: 860, minWidth: 420, minHeight: 500, title: 'YH Toolbox', backgroundColor: '#ffffff',
+    width: 1180, height: 860, minWidth: 420, minHeight: 500, title: 'YH Toolbox', backgroundColor: '#1E1E1E',
+    titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 14 },   // native look: traffic lights over the sidebar
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -80,6 +89,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  nativeTheme.themeSource = 'dark';   // dark dialogs, menus, scrollbars, select popups
   protocol.handle('app', async (req) => {
     const file = resolveUrl(req.url);
     if (!file) return new Response('forbidden', { status: 403 });
@@ -95,6 +105,7 @@ app.whenReady().then(() => {
   ipcMain.handle('run', (e, name, payload, jobId) => {
     const emit = (ev) => { if (!e.sender.isDestroyed()) e.sender.send('run-event', jobId, ev); };
     if (name === 'm4b-to-mp3') return m4bToMp3(payload || {}, emit);
+    if (name === 'm4b-info') return m4bInfo(payload || {});
     throw new Error(`Движок «${name}» в этой версии приложения ещё не подключён.`);
   });
   ipcMain.handle('reveal', (_e, p) => { if (typeof p === 'string') shell.showItemInFolder(p); });

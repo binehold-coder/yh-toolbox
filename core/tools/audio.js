@@ -11,13 +11,25 @@ export default {
     const input = el('input', { type: 'file', accept: '.m4b,.m4a,.aac,.mp4,audio/*', hidden: true });
     const info = el('p', { class: 'hint' }), barW = el('div', { class: 'bar', hidden: true }), bar = el('i'); barW.append(bar);
     const go = el('button', { class: 'btn', disabled: true }, 'Конвертировать'), dl = el('button', { class: 'btn', hidden: true });
+    const chapList = el('div', { class: 'list chap', hidden: true });
+    const mmss = (t) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+    async function showChapters() {   // Mac app: read the chapter list with ffprobe before converting
+      chapList.hidden = true; if (!native || blocked || !file) return;
+      const src = ctx.pathOf(file); if (!src) return;
+      try {
+        const r = await native.run('m4b-info', { path: src }); if (!r.chapters.length) { info.textContent += ` · ${mmss(r.duration)} · глав нет`; return; }
+        info.textContent += ` · ${mmss(r.duration)} · глав: ${r.chapters.length}`;
+        chapList.replaceChildren(...r.chapters.map((c, i) => el('div', { class: 'item' }, el('span', {}, `${i + 1}. ${c.title || 'Глава ' + (i + 1)}`), el('small', { class: 'hint' }, mmss(c.end - c.start)))));
+        chapList.hidden = false;
+      } catch (e) { /* list is optional */ }
+    }
     const progress = (p) => { barW.hidden = false; bar.style.width = p + '%'; };
     // No engine: Mac app without ffmpeg, or a plain browser without the family server.
     let blocked = !native && !server;
     const NO_ENGINE = native ? 'На этом Маке нет ffmpeg. Поставь его в Терминале: brew install ffmpeg, потом перезапусти приложение. Или конвертируй во вкладке «Конвертер» в Telegram.' : 'Здесь нет движка для конвертации: открой этот инструмент в Telegram-вкладке или в приложении для Мака.';
     const block = () => { blocked = true; go.disabled = true; info.textContent = NO_ENGINE; };
     if (native) native.has('ffmpeg').then((ok) => { if (!ok) block(); });
-    input.onchange = () => { file = input.files[0] || null; input.value = ''; if (blocked) return block(); info.textContent = file ? `${file.name} · ${fmtMB(file.size)}` : ''; go.disabled = !file; dl.hidden = true; };
+    input.onchange = () => { file = input.files[0] || null; input.value = ''; if (blocked) return block(); info.textContent = file ? `${file.name} · ${fmtMB(file.size)}` : ''; go.disabled = !file; dl.hidden = true; showChapters(); };
 
     async function viaNative() {
       const src = ctx.pathOf(file); if (!src) throw new Error('Не вижу путь к файлу. Выбери файл кнопкой или перетащи из Finder.');
@@ -60,7 +72,7 @@ export default {
     };
     root.append(el('h3', {}, 'M4B → MP3'),
       el('p', { class: 'hint' }, native ? 'Конвертация идёт на этом компьютере, файл никуда не уходит. Для аудиокниг лучше 64 кбит/с моно: голос чистый, файл втрое меньше.' : 'Файл уходит на твой сервер, конвертируется там и удаляется через 2 часа. Для аудиокниг лучше 64 кбит/с моно.'),
-      el('div', { class: 'row' }, kbps, mono), splitLbl, el('button', { class: 'btn sec', onclick: () => input.click() }, 'Выбрать M4B / M4A / AAC'), input, info, barW, go, dl);
+      el('div', { class: 'row' }, kbps, mono), splitLbl, el('button', { class: 'btn sec', onclick: () => input.click() }, 'Выбрать M4B / M4A / AAC'), input, info, chapList, barW, go, dl);
     if (blocked) block();
   },
 };
