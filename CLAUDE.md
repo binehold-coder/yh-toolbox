@@ -13,7 +13,7 @@
 ## Что это
 Одно общее ядро `core/` (чистый JS/CSS, без сборки) и две оболочки:
 1. Вкладка «🔄 Конвертер» в Telegram мини-приложении «Семья» (репозиторий `family-panel`, папка `web/app/conv/`). Для телефона.
-2. Приложение для Mac на Electron (`desktop/`, v0.1 с 09.12.2026, установлено в `/Applications/YH Toolbox.app`). Подробно: `desktop/README.md`. Сейчас из программ Мака использует только sips (HEIC); ffmpeg, Ghostscript, tesseract, whisper.cpp — в планах.
+2. Приложение для Mac на Electron (`desktop/`, v0.1 с 09.12.2026, установлено в `/Applications/YH Toolbox.app`). Подробно: `desktop/README.md`. Использует программы Мака: sips (HEIC), ffmpeg 9.1 из Homebrew (M4B→MP3); Ghostscript, tesseract, whisper.cpp — в планах. «Убрать фон» — только в приложении для Мака, в Telegram-вкладку не переносить (решение Жени 09.12.2026).
 
 Правка ядра должна попадать в обе оболочки (скрипт синхронизации — в планах).
 

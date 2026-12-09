@@ -52,9 +52,27 @@ try {
   ok(size > 50000, `sheet saved to disk: ${path.basename(saved)}, ${Math.round(size / 1024)} KB`);
 
   await pg.click('.yh-side button:has-text("M4B")');
-  const hint = await pg.locator('section:not([hidden]) p.hint').allInnerTexts();
   const hasFfmpeg = await pg.evaluate(() => window.yhNative.has('ffmpeg'));
-  ok(hasFfmpeg || hint.join(' ').includes('brew install ffmpeg') || (await pg.locator('section:not([hidden]) .btn:has-text("Конвертировать")').isDisabled()), 'M4B tool: clear message when ffmpeg is missing');
+  if (!hasFfmpeg) {
+    ok(await pg.locator('section:not([hidden]) .btn:has-text("Конвертировать")').isDisabled(), 'M4B tool: disabled with a clear message (no ffmpeg)');
+  } else {
+    // a 2-chapter "audiobook": 2 x 4 s of tone, AAC in .m4b
+    const ff = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg'].find((f) => fs.existsSync(f));
+    const meta = path.join(tmp, 'meta.txt'), book = path.join(tmp, 'book.m4b');
+    fs.writeFileSync(meta, ';FFMETADATA1\ntitle=Test book\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=4000\ntitle=Начало\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=4000\nEND=8000\ntitle=Конец\n');
+    execFileSync(ff, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8', '-i', meta, '-map_metadata', '1', '-c:a', 'aac', '-b:a', '64k', '-f', 'mp4', book]);
+    const convert = async () => {
+      await pg.setInputFiles('section:not([hidden]) input[type=file]', book);
+      await pg.click('section:not([hidden]) .btn:has-text("Конвертировать")');
+      await pg.waitForSelector('section:not([hidden]) .btn:has-text("Показать в Finder")', { timeout: 60000 });
+    };
+    await convert();
+    ok(fs.existsSync(path.join(tmp, 'book.mp3')) && fs.statSync(path.join(tmp, 'book.mp3')).size > 10000, 'M4B → one MP3 next to the original');
+    await pg.check('section:not([hidden]) label input[type=checkbox]');
+    await convert();
+    const dir = path.join(tmp, 'book (MP3)'), parts = fs.existsSync(dir) ? fs.readdirSync(dir).sort() : [];
+    ok(parts.length === 2 && parts[0].startsWith('1 - Начало'), `M4B → split by chapters: ${parts.join(', ')}`);
+  }
 
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 } finally {

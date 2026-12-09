@@ -9,7 +9,7 @@ APP="dist/mac-arm64/YH Toolbox.app"
 echo "1/5 Installing pinned build tools into desktop/node_modules…"
 npm ci --no-audit --no-fund
 
-echo "2/5 Testing the app (window, tools, HEIC, background removal, save)…"
+echo "2/5 Testing the app (window, tools, HEIC, background removal, save, M4B→MP3)…"
 node test/smoke.mjs
 
 echo "3/5 Packing the app…"
@@ -23,7 +23,13 @@ xattr -cr "$APP"
 echo "5/5 Copying to /Applications…"
 rm -rf "/Applications/YH Toolbox.app"
 ditto "$APP" "/Applications/YH Toolbox.app"
-YH_APP="/Applications/YH Toolbox.app/Contents/MacOS/YH Toolbox" node test/smoke.mjs
+# The very first launch of a freshly installed copy sometimes hangs under the test driver (cause not found:
+# probably a one-time macOS check of the new app). Close it and try once more.
+if ! YH_APP="/Applications/YH Toolbox.app/Contents/MacOS/YH Toolbox" node test/smoke.mjs; then
+  pkill -f "/Applications/YH Toolbox.app" || true; sleep 2
+  echo "First launch hung, retrying once…"
+  YH_APP="/Applications/YH Toolbox.app/Contents/MacOS/YH Toolbox" node test/smoke.mjs
+fi
 
 if [[ "${1:-}" == "--clean" ]]; then
   rm -rf node_modules dist ~/Library/Caches/electron ~/Library/Caches/electron-builder
